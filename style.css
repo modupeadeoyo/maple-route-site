@@ -25,3 +25,4 @@ table.sc{border-collapse:collapse;margin:8px 0}table.sc td{border:1px solid #ead
 #code{min-width:180px;flex:0 1 220px}
 
 #kit .card{display:flex;flex-direction:column}#kit .card .btn{margin-top:auto;align-self:flex-start}
+@media(max-width:640px){header .wrap{height:auto;flex-wrap:wrap;padding:10px 20px}nav{width:100%;overflow-x:auto;white-space:nowrap;padding-top:4px}nav a{margin:0 16px 0 0;font-size:.9rem}}
