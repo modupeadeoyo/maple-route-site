@@ -33,7 +33,9 @@ export default async (req, context) => {
       text: `Your Maple Route login code is ${code}.\n\nEnter it on the practice studio page to use your AI markings. It's valid for 15 minutes.\n\nIf you didn't ask for this, you can ignore this email.\n\nMaple Route\nthemapleroute.com`
     });
   } catch (e) {
-    return json(502, { error: "We couldn't send the email just now. Please try again in a few minutes." });
+    const detail = (context.deploy && context.deploy.context !== "production")
+      ? { detail: String(e && e.message || e).slice(0, 300), hasUser: !!process.env.SMTP_USER, hasPass: !!process.env.SMTP_PASS, from: process.env.MAIL_FROM || null } : {};
+    return json(502, { error: "We couldn't send the email just now. Please try again in a few minutes.", ...detail });
   }
   return json(200, same);
 };
