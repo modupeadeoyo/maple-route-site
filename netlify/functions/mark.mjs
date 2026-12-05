@@ -1,6 +1,8 @@
-// AI marking for Maple Route buyers. Needs env vars: ANTHROPIC_API_KEY, ACCESS_CODES (comma list).
-// Optional: MODEL (default claude-sonnet-5-5), DAILY_CAP (all users, default 150), PER_IP_CAP (default 8).
+// AI marking for Maple Route buyers. Buyers sign in by email (see login.mjs / verify.mjs) and spend credits.
+// Env: ANTHROPIC_API_KEY, SESSION_SECRET. Optional: MODEL (default claude-sonnet-5-5),
+// DAILY_CAP (all users, default 300), PER_BUYER_DAY (default 20).
 import { getStore } from "@netlify/blobs";
+import { bearer, readToken, getBuyer, saveBuyer, sha } from "../lib/core.mjs";
 
 const LIMITS = { "1": [60, 120], "2": [120, 150], "3": [120, 180] };
 const SYSTEM = `You are an experienced TCF Canada writing examiner and French tutor. You mark one practice text written by an English-speaking candidate preparing for the TCF Canada (Expression écrite).
@@ -18,21 +20,22 @@ const json = (status, body) => new Response(JSON.stringify(body), { status, head
 export default async (req, context) => {
   if (req.method !== "POST") return json(405, { error: "Use POST." });
   let b; try { b = await req.json(); } catch { return json(400, { error: "Bad request." }); }
-  const code = String(b.code || "").trim().toUpperCase();
-  const codes = (process.env.ACCESS_CODES || "").split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
-  if (!codes.includes(code)) return json(403, { error: "This access code isn't valid. You'll find your code on the first page of your Maple Route kit." });
+  const email = readToken(bearer(req));
+  if (!email) return json(401, { error: "Please sign in with the email you used to buy your kit.", signin: true });
+  const buyer = await getBuyer(email);
+  if (!buyer || !(buyer.credits > 0)) return json(402, { error: "You have no AI markings left. Top up to keep going.", topup: true });
   const task = String(b.task || "").charAt(0); const text = String(b.text || ""); const prompt = String(b.prompt || "");
   if (!LIMITS[task]) return json(400, { error: "Choose a task." });
   if (text.trim().split(/\s+/).length < 20) return json(400, { error: "Write at least 20 words before asking for AI marking." });
   if (text.length > 4000 || prompt.length > 4000) return json(400, { error: "Text too long." });
 
   const day = new Date().toISOString().slice(0, 10);
-  const ip = context.ip || req.headers.get("x-nf-client-connection-ip") || "unknown";
   const store = getStore("mark-usage");
   const get = async k => Number(await store.get(k)) || 0;
-  const [all, mine] = [await get(`all:${day}`), await get(`ip:${day}:${ip}`)];
-  if (all >= Number(process.env.DAILY_CAP || 150)) return json(429, { error: "AI marking has reached today's limit. Please try again tomorrow." });
-  if (mine >= Number(process.env.PER_IP_CAP || 8)) return json(429, { error: "You've used today's AI markings. Your limit resets tomorrow." });
+  const mk = `buyer:${day}:${sha(email).slice(0, 24)}`;
+  const [all, mine] = [await get(`all:${day}`), await get(mk)];
+  if (all >= Number(process.env.DAILY_CAP || 300)) return json(429, { error: "AI marking is very busy today. Please try again tomorrow." });
+  if (mine >= Number(process.env.PER_BUYER_DAY || 20)) return json(429, { error: "You've reached today's limit of AI markings. It resets tomorrow." });
 
   const [mn, mx] = LIMITS[task];
   const user = `Task ${task} (limit ${mn} to ${mx} words).\n\nTHE EXAM TASK:\n${prompt || "(not provided: judge the text on its own)"}\n\nTHE CANDIDATE'S TEXT:\n${text}`;
@@ -51,7 +54,10 @@ export default async (req, context) => {
   result.total = total;
   result.nclc = total>=16?"10":total>=14?"9":total>=12?"8":total>=10?"7":total>=7?"6":total>=6?"5":total>=4?"4":"below 4";
   result.band = total>=18?"C2":total>=14?"C1":total>=10?"B2":total>=6?"B1":total>=2?"A2":"A1";
-  await store.set(`all:${day}`, String(all + 1)); await store.set(`ip:${day}:${ip}`, String(mine + 1));
+  await store.set(`all:${day}`, String(all + 1)); await store.set(mk, String(mine + 1));
+  const fresh = (await getBuyer(email)) || buyer;
+  fresh.credits = Math.max(0, (fresh.credits || 0) - 1); await saveBuyer(email, fresh);
+  result.credits_left = fresh.credits;
   return json(200, result);
 };
 
