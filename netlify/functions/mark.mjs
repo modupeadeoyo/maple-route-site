@@ -9,7 +9,7 @@ Mark against the four criteria examiners use, each scored 0-5:
 2. Organisation: clear structure, paragraphs, logical links, connectors used correctly.
 3. Vocabulary: range and precision for the topic, no repetition, correct word choice.
 4. Grammar and spelling: accuracy (agreements, tenses, elisions, prepositions, accents) and range (complex sentences, subjunctive, conditional, relative clauses).
-Rules: count words the TCF way (any group of characters between two spaces; the title counts). If the count is outside the limit, say the task risks being marked as not done and cap the total at 8/20. Be honest and specific, never flattering. Give a likely CEFR band (A2, B1, B2, C1) and the matching NCLC range, clearly labelled as an estimate, not an official result. Corrections: quote the exact wrong phrase, give the corrected French and a short reason in English. Keep fixed-frame phrases the candidate uses if they are correct; only correct real errors.
+Rules: count words the TCF way (any group of characters between two spaces; the title counts). If the count is outside the limit, say the task risks being marked as not done and cap the total at 8/20. Be honest and specific, never flattering. Score each criterion strictly against the TCF Canada scale, where 10/20 overall is the threshold for NCLC 7 (B2) and 16/20 is NCLC 10 (C1). Corrections: quote the exact wrong phrase, give the corrected French and a short reason in English. Keep fixed-frame phrases the candidate uses if they are correct; only correct real errors.
 Reply with JSON only, no markdown, in this shape:
 {"word_count":n,"within_limit":true|false,"scores":{"task":n,"organisation":n,"vocabulary":n,"grammar":n},"total":n,"band":"B2","nclc":"7-8","summary":"2-3 sentences in English","strengths":["..."],"corrections":[{"original":"...","corrected":"...","why":"..."}],"priorities":["top 3 things to fix next time"],"improved_version":"the candidate's text, corrected and lightly upgraded, same length and structure"}`;
 
@@ -45,6 +45,12 @@ export default async (req, context) => {
   const data = await r.json();
   const raw = (data.content || []).map(c => c.text || "").join("");
   let result; try { result = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch { return json(502, { error: "The marking came back incomplete. Please try again." }); }
+  // Level comes from the total, using the official TCF Canada tables (IRCC for NCLC, MIFI for CEFR), so the label always matches the score.
+  const sc = result.scores || {}; let total = ["task","organisation","vocabulary","grammar"].reduce((t,k)=>t+Math.max(0,Math.min(5,Number(sc[k])||0)),0);
+  if (result.within_limit === false) total = Math.min(total, 8);
+  result.total = total;
+  result.nclc = total>=16?"10":total>=14?"9":total>=12?"8":total>=10?"7":total>=7?"6":total>=6?"5":total>=4?"4":"below 4";
+  result.band = total>=18?"C2":total>=14?"C1":total>=10?"B2":total>=6?"B1":total>=2?"A2":"A1";
   await store.set(`all:${day}`, String(all + 1)); await store.set(`ip:${day}:${ip}`, String(mine + 1));
   return json(200, result);
 };
