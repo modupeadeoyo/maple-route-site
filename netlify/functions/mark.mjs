@@ -1,0 +1,52 @@
+// AI marking for Maple Route buyers. Needs env vars: ANTHROPIC_API_KEY, ACCESS_CODES (comma list).
+// Optional: MODEL (default claude-sonnet-5-5), DAILY_CAP (all users, default 150), PER_IP_CAP (default 8).
+import { getStore } from "@netlify/blobs";
+
+const LIMITS = { "1": [60, 120], "2": [120, 150], "3": [120, 180] };
+const SYSTEM = `You are an experienced TCF Canada writing examiner and French tutor. You mark one practice text written by an English-speaking candidate preparing for the TCF Canada (Expression écrite).
+Mark against the four criteria examiners use, each scored 0-5:
+1. Task: does the text do exactly what the task asks (purpose, addressee, register, every point requested; for Task 3, a fair summary of BOTH documents before the opinion)?
+2. Organisation: clear structure, paragraphs, logical links, connectors used correctly.
+3. Vocabulary: range and precision for the topic, no repetition, correct word choice.
+4. Grammar and spelling: accuracy (agreements, tenses, elisions, prepositions, accents) and range (complex sentences, subjunctive, conditional, relative clauses).
+Rules: count words the TCF way (any group of characters between two spaces; the title counts). If the count is outside the limit, say the task risks being marked as not done and cap the total at 8/20. Be honest and specific, never flattering. Give a likely CEFR band (A2, B1, B2, C1) and the matching NCLC range, clearly labelled as an estimate, not an official result. Corrections: quote the exact wrong phrase, give the corrected French and a short reason in English. Keep fixed-frame phrases the candidate uses if they are correct; only correct real errors.
+Reply with JSON only, no markdown, in this shape:
+{"word_count":n,"within_limit":true|false,"scores":{"task":n,"organisation":n,"vocabulary":n,"grammar":n},"total":n,"band":"B2","nclc":"7-8","summary":"2-3 sentences in English","strengths":["..."],"corrections":[{"original":"...","corrected":"...","why":"..."}],"priorities":["top 3 things to fix next time"],"improved_version":"the candidate's text, corrected and lightly upgraded, same length and structure"}`;
+
+const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+export default async (req, context) => {
+  if (req.method !== "POST") return json(405, { error: "Use POST." });
+  let b; try { b = await req.json(); } catch { return json(400, { error: "Bad request." }); }
+  const code = String(b.code || "").trim().toUpperCase();
+  const codes = (process.env.ACCESS_CODES || "").split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
+  if (!codes.includes(code)) return json(403, { error: "This access code isn't valid. You'll find your code on the first page of your Maple Route kit." });
+  const task = String(b.task || "").charAt(0); const text = String(b.text || ""); const prompt = String(b.prompt || "");
+  if (!LIMITS[task]) return json(400, { error: "Choose a task." });
+  if (text.trim().split(/\s+/).length < 20) return json(400, { error: "Write at least 20 words before asking for AI marking." });
+  if (text.length > 4000 || prompt.length > 4000) return json(400, { error: "Text too long." });
+
+  const day = new Date().toISOString().slice(0, 10);
+  const ip = context.ip || req.headers.get("x-nf-client-connection-ip") || "unknown";
+  const store = getStore("mark-usage");
+  const get = async k => Number(await store.get(k)) || 0;
+  const [all, mine] = [await get(`all:${day}`), await get(`ip:${day}:${ip}`)];
+  if (all >= Number(process.env.DAILY_CAP || 150)) return json(429, { error: "AI marking has reached today's limit. Please try again tomorrow." });
+  if (mine >= Number(process.env.PER_IP_CAP || 8)) return json(429, { error: "You've used today's AI markings. Your limit resets tomorrow." });
+
+  const [mn, mx] = LIMITS[task];
+  const user = `Task ${task} (limit ${mn} to ${mx} words).\n\nTHE EXAM TASK:\n${prompt || "(not provided: judge the text on its own)"}\n\nTHE CANDIDATE'S TEXT:\n${text}`;
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: process.env.MODEL || "claude-sonnet-5-5", max_tokens: 2000, system: SYSTEM, messages: [{ role: "user", content: user }] })
+  });
+  if (!r.ok) return json(502, { error: "The marking service is busy. Please try again in a minute." });
+  const data = await r.json();
+  const raw = (data.content || []).map(c => c.text || "").join("");
+  let result; try { result = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch { return json(502, { error: "The marking came back incomplete. Please try again." }); }
+  await store.set(`all:${day}`, String(all + 1)); await store.set(`ip:${day}:${ip}`, String(mine + 1));
+  return json(200, result);
+};
+
+export const config = { path: "/api/mark" };

@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free TCF Canada writing practice studio | Maple Route</title><meta name="description" content="Practise TCF Canada writing under exam conditions: your task, a timer, French accents, a live TCF word count and a readiness score.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/style.css"></head><body><header><div class="wrap"><a class="logo" href="/">MAPLE ROUTE</a><nav><a href="/#kit">Kits</a><a href="/practice-checker/">Practice studio</a><a href="/level-check/">Level check</a><a href="/#faq">FAQ</a></nav></div></header>
+<section class="tool"><div class="wrap"><h2>Writing practice studio</h2>
+<p>Practise exactly as in the exam: write your task, set the timer, type with the French accents below, and watch your word count the TCF way. When you finish, get a <b>readiness score out of 100</b> with a list of fixes.</p>
+<div class="card"><h3>1. Your task</h3>
+<p><label>Task and frame: <select id="task"><option value="1A">Task 1, Frame A (friends)</option><option value="1B">Task 1, Frame B (everyone else)</option><option value="2A">Task 2, Frame A (an experience)</option><option value="2B">Task 2, Frame B (two options)</option><option value="3">Task 3 (two documents)</option></select></label></p>
+<textarea id="prompt" class="prompt" placeholder="Collez ou écrivez ici la consigne que vous voulez traiter. Pour la tâche 3, collez aussi les deux documents."></textarea>
+<p><button class="btn small" id="sample" type="button">Give me a sample task</button></p></div>
+<div class="card"><h3>2. Timer</h3>
+<div class="timer"><span id="clock">15:00</span>
+<select id="tmode"><option value="auto">Suggested time for this task</option><option value="3600">Full writing paper: 60 minutes</option><option value="0">No timer</option></select>
+<button class="btn alt small" id="tstart" type="button">Start</button><button class="btn small" id="treset" type="button">Reset</button></div>
+<p class="note">Suggested split of the 60-minute paper: Task 1 in 15 minutes, Task 2 in 20, Task 3 in 25.</p></div>
+<div class="card"><h3>3. Your answer</h3>
+<div class="keys" id="keys"></div>
+<textarea id="t" placeholder="Écrivez votre texte ici. Pour les tâches 2 et 3, mettez le titre sur la première ligne."></textarea>
+<p class="live"><span id="wc">0 words</span> · <span id="band" class="note"></span></p>
+<p><button class="btn alt" id="go" type="button">Check my text</button></p></div>
+<div id="out" class="card hidden"></div>
+<div class="card"><h3>4. AI marking (kit buyers)</h3><p>Get your text marked like an examiner would: a score out of 20 on the four TCF criteria, an estimated level, every error corrected with the reason, your top 3 priorities and an improved version. Your access code is on the first page of your Maple Route kit.</p>
+<form class="inline" id="aiform" onsubmit="return false"><input type="text" id="code" placeholder="Access code" autocomplete="off"><button class="btn alt" id="aigo" type="button">Mark my text with AI</button></form>
+<p class="note">An estimate to guide your practice, not an official TCF result. Limited to a few markings per day.</p><div id="aiout" class="hidden"></div></div>
+<div class="card" style="margin-top:24px"><h3>Don't have the frames yet?</h3><p>The score is built around the Maple Route frames. You can practise any text here, but the frame score only counts the Writing Kit frames.</p><a href="/#kit">See the kits</a></div></div></section>
+<script>{
+const D={"1A": {"name": "Task 1, Frame A (friends)", "lim": [60, 120, 70, 105], "title": false, "fp": [{"f": "Warm opening", "s": ["j'espère que vous allez bien", "comment allez-vous j'espère que tout", "merci mille fois pour votre", "j'espère que tu vas bien", "comment vas-tu j'espère que tout", "merci mille fois pour ton"]}, {"f": "Why you're writing", "s": ["je vous écris pour ceci", "j'ai quelque chose à vous", "je voulais vous parler d'une", "je t'écris pour ceci", "j'ai quelque chose à te", "je voulais te parler d'une"]}, {"f": "Contact", "s": ["si vous avez une interrogation", "pour tout renseignement je suis", "en cas de besoin vous", "si tu as une interrogation", "pour tout renseignement je suis", "en cas de besoin tu"]}, {"f": "Ask for a reply", "s": ["pourriez-vous me répondre d'ici", "tenez-moi au courant d'ici", "faites-moi signe d'ici", "pourrais-tu me répondre d'ici", "tiens-moi au courant d'ici", "fais-moi signe d'ici"]}, {"f": "Warm close", "s": ["j'ai vraiment hâte de vous", "quel plaisir ce sera de", "vous voir me ferait énormément", "j'ai vraiment hâte de te", "quel plaisir ce sera de", "te voir me ferait énormément"]}], "reg": "friends"}, "1B": {"name": "Task 1, Frame B (everyone else)", "lim": [60, 120, 70, 105], "title": false, "fp": [{"f": "What it is about", "s": ["je prends la liberté de", "je vous adresse ce message", "je me tourne vers vous"]}, {"f": "Asking for a reply", "s": ["je vous remercie par avance", "j'espère obtenir rapidement de vos", "en espérant une réaction rapide"]}, {"f": "Availability", "s": ["je suis à votre entière", "je suis disponible pour en", "vous pouvez me joindre au"]}], "reg": "formal"}, "2A": {"name": "Task 2, Frame A (an experience)", "lim": [120, 150, 125, 145], "title": true, "fp": [{"f": "Opening line", "s": ["je souhaite aujourd'hui partager une", "je voudrais vous raconter une", "permettez-moi d'évoquer un épisode de"]}, {"f": "When and where", "s": ["il y a", "c'est il y a", "tout a commencé il y"]}, {"f": "Key moment", "s": ["le moment le plus fort", "ce dont je me souviens", "un instant qui m'a ouvert"]}, {"f": "Your verdict", "s": ["avec le recul j'en garde", "avec le recul cette expérience", "désormais j'y associe un sentiment"]}, {"f": "A nuance", "s": ["toutefois cela ne modifie en", "bien sûr il faut nuancer", "pour autant mon impression d'ensemble"]}, {"f": "Your advice", "s": ["pour conclure et en toute", "en un mot et sans", "c'est pourquoi en toute franchise"]}]}, "2B": {"name": "Task 2, Frame B (two options)", "lim": [120, 150, 125, 145], "title": true, "fp": [{"f": "Opening line", "s": ["difficile de trancher", "ne laisse décidément personne indifférent", "le cœur de beaucoup de"]}, {"f": "Each option's strength", "s": ["indéniablement", "ce qui séduit de plus", "se démarque par"]}, {"f": "Your choice", "s": ["qui correspond mieux à mon", "car cette option colle à", "si je devais choisir j'opterais"]}, {"f": "Two benefits", "s": ["cette décision me procure à", "j'y trouve principalement deux atouts", "je vois là deux avantages"]}, {"f": "Example", "s": ["ainsi dans ma propre vie", "je l'ai constaté moi-même", "d'expérience je peux le confirmer"]}, {"f": "Admit a limit", "s": ["certes je ne peux nier", "compense largement cet inconvénient", "bien sûr tout n'est pas"]}, {"f": "Conclusion", "s": ["reste pour moi et de", "tout compte fait je ne", "c'est pourquoi je recommande cette"]}]}, "3": {"name": "Task 3 (two documents)", "lim": [120, 180, 130, 170], "title": true, "fp": [{"f": "Opening line", "s": ["ce sujet suscite de vifs", "cette question divise profondément l'opinion", "ce thème fait actuellement l'objet"]}, {"f": "Summary of both documents", "s": ["de l'autre le second document", "en revanche le second document", "le second document quant à"]}, {"f": "Your side", "s": ["à mon sens la position", "à la lecture de ces", "après réflexion je me range"]}, {"f": "Two benefits", "s": ["en effet cette approche favorise", "en effet cette approche revêt", "en effet cette approche encourage"]}, {"f": "Admit a limit", "s": ["comme toute médaille a son", "force est de reconnaître l'existence", "bien entendu cette solution comporte"]}, {"f": "Conclusion", "s": ["en définitive tout porte à", "en somme tout bien pesé", "tout bien considéré cette position"]}]}};
+const SAMPLES={"1": ["Vous venez de déménager dans une nouvelle ville. Vous écrivez un message à vos amis pour leur décrire votre nouveau logement et les inviter à venir vous voir. (60 mots minimum / 120 mots maximum)", "Vous avez acheté un appareil en ligne, mais il ne fonctionne pas. Vous écrivez un message au service client pour expliquer le problème et demander une solution. (60 mots minimum / 120 mots maximum)"], "2": ["Vous avez participé à un événement qui vous a marqué (une fête, un voyage, une formation). Vous racontez cette expérience sur un forum et vous donnez votre avis. (120 mots minimum / 150 mots maximum)", "Vaut-il mieux vivre en ville ou à la campagne ? Vous donnez votre opinion sur un blog. (120 mots minimum / 150 mots maximum)"], "3": ["Thème : les écrans dans la vie des enfants.\nDocument 1 : Les tablettes et les jeux éducatifs aident les enfants à apprendre en s'amusant et les préparent au monde numérique.\nDocument 2 : Trop d'écrans nuit au sommeil, à la concentration et au temps passé à jouer dehors.\nVous présentez les deux points de vue, puis vous donnez votre opinion. (120 mots minimum / 180 mots maximum)"]};
+const N=s=>s.toLowerCase().replace(/[’]/g,"'").replace(/ /g," ").replace(/[«»"!?.,;:()]/g," ").replace(/\s+/g," ").trim();
+const STOP=new Set(["cette","notre","votre","leurs","comme","toute","toutes","aussi","entre","dans","pour","avec","plus","très","mais","alors","depuis","après","avant","encore","chaque","document","second","premier","nous","vous"]);
+const RULES=[
+ [/(?<![\p{L}'’])à\s+les?(?![\p{L}])/iu,"Write « au » / « aux », not « à le » / « à les »."],
+ [/(?<![\p{L}'’])de\s+les?(?![\p{L}])(?!\s+(?:plus|moins))/iu,"Write « du » / « des », not « de le » / « de les » (unless « le/les » is a pronoun)."],
+ [/(?<![\p{L}'’])si\s+ils?(?![\p{L}])/iu,"Write « s'il » / « s'ils », not « si il »."],
+ [/(?<![\p{L}'’])(?:que|ne|je|me|te|se|le|la|de)\s+(?:a|à|ai|as|avons|avez|ont|est|es|était|étais|aime|aimes|habite|ami|amie|école|année|été|un|une|il|elle|on|ils|elles|eux|y|en|autre|autres|avoir|être|aller|écrire|attendre|ouvrir|organiser|inviter|annoncer|informer|expliquer|aider)(?![\p{L}])/iu,"Missing elision: before a vowel write j', l', d', qu', n', m', t', s' (for example « j'ai », « l'école », « d'un »)."],
+ [/(?<![\p{L}'’])il\s+y\s+a\s+(?:l'été|l'année|l'an|le mois|la semaine|hier|dernier|derni)/iu,"« Il y a » needs a length of time (il y a deux ans). For a date, start with « L'été dernier, … »."],
+];
+function check(){
+ const k=document.getElementById('task').value, t=document.getElementById('t').value, cfg=D[k];
+ const out=document.getElementById('out'); const fixes=[]; let score=0;
+ const words=t.split(/\s+/).filter(w=>w.length); const n=words.length; const [mn,mx,a,b]=cfg.lim;
+ if(!n){out.innerHTML='<p>Paste your text first.</p>';out.classList.remove('hidden');return}
+ // word count: 30
+ let wc=0,gate=false;
+ if(n<mn||n>mx){gate=true;fixes.push('<b>Word count '+n+':</b> outside the exam limit ('+mn+' to '+mx+'). The task could be marked as not done.');}
+ else if(n<a||n>b){wc=20;fixes.push('<b>Word count '+n+':</b> inside the limit but close to the edge. Aim for '+a+' to '+b+'.');}
+ else wc=30;
+ score+=wc;
+ // title: 5
+ const lines=t.split(/\n/).map(x=>x.trim()).filter(Boolean);
+ let tp=5;
+ if(cfg.title){const first=lines[0]||"";const fw=first.split(/\s+/).length;
+   if(lines.length<2||fw>14||/[.!]$/.test(first)){tp=0;fixes.push('<b>Title:</b> this task needs a title on its own first line (it counts in your word total).');}}
+ score+=tp;
+ // frame completeness: 35
+ const nt=N(t); let hit=0; const miss=[];
+ cfg.fp.forEach(f=>{ if(f.s.some(s=>nt.includes(s))) hit++; else miss.push(f.f)});
+ const fr=Math.round(35*hit/cfg.fp.length); score+=fr;
+ if(miss.length) fixes.push('<b>Frame:</b> these parts of your frame are missing or changed: '+miss.join(', ')+'. Write them exactly as you learned them.');
+ // errors: 30
+ let er=30;
+ RULES.forEach(([re,msg])=>{ if(re.test(t)){er-=6;fixes.push('<b>Grammar:</b> '+msg)} });
+ if(cfg.reg==="friends"){const tu=(t.match(/\b(tu|te|ton|ta|tes|toi)\b|\bt'/gi)||[]).length, vo=(t.match(/\b(vous|votre|vos)\b/gi)||[]).length; if(tu&&vo){er-=6;fixes.push('<b>Register:</b> you mix tu and vous. Use tu for one friend, vous for several.')}}
+ if(cfg.reg==="formal"&&/\b(salut|coucou|bises|tu|ton|ta|tes)\b/i.test(t)){er-=6;fixes.push('<b>Register:</b> informal words (salut, coucou, tu…) in a formal message. Use vous throughout.')}
+ const cnt={}; N(t).split(" ").forEach(w=>{if(w.length>=6&&!STOP.has(w))cnt[w]=(cnt[w]||0)+1});
+ const rep=Object.entries(cnt).filter(([w,c])=>c>=3).map(([w])=>w);
+ if(rep.length){er-=4;fixes.push('<b>Repetition:</b> you use '+rep.slice(0,5).map(w=>'« '+w+' »').join(', ')+' three times or more. Vary your words in the slots.')}
+ er=Math.max(0,er); score+=er;
+ if(gate) score=Math.min(score,20);
+ const col=score>=80?'var(--ok)':score>=60?'var(--warn)':'var(--bad)';
+ const verdict=score>=80?'Ready: structure and common traps handled.':score>=60?'Nearly there: fix the points below.':'Needs work: fix the points below and try again.';
+ out.innerHTML='<p class="count" style="color:'+col+'">'+score+'/100</p><p class="status">'+verdict+'</p><p class="note">'+n+' words · frame parts found: '+hit+'/'+cfg.fp.length+'</p>'+(fixes.length?'<h3>What to fix</h3><ul>'+fixes.map(f=>'<li>'+f+'</li>').join('')+'</ul>':'<p>No issues found by the automatic checks.</p>')+'<p class="note">This is a readiness score, not a TCF score. It checks length, your frame and common mistakes a program can spot. It cannot judge how good your French is: use the self-check grid in your kit for that.</p>';
+ out.classList.remove('hidden');
+}
+
+document.getElementById('go').addEventListener('click',check);
+const $=id=>document.getElementById(id), ta=$('t');
+const ST=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+['t','prompt'].forEach(id=>{const v=ST('mr_'+id); if(v) $(id).value=v; $(id).addEventListener('input',()=>ST('mr_'+id,$(id).value))});
+// live word count (TCF rule: anything between two spaces)
+function live(){const n=ta.value.split(/\s+/).filter(Boolean).length; const [mn,mx,a,b]=D[$('task').value].lim;
+ $('wc').textContent=n+(n===1?' word':' words'); const band=$('band');
+ if(!n){band.textContent='Limit '+mn+' to '+mx+' words, aim for '+a+' to '+b+'.';band.style.color='';return}
+ if(n<mn){band.textContent=(mn-n)+' more to reach the minimum ('+mn+').';band.style.color='var(--bad)'}
+ else if(n>mx){band.textContent=(n-mx)+' over the maximum ('+mx+').';band.style.color='var(--bad)'}
+ else if(n<a||n>b){band.textContent='Inside the limit. Aim for '+a+' to '+b+'.';band.style.color='var(--warn)'}
+ else {band.textContent='In the target zone.';band.style.color='var(--ok)'}}
+ta.addEventListener('input',live); $('task').addEventListener('change',()=>{live();resetT()}); live();
+// accents
+const K=['é','è','ê','ë','à','â','ç','î','ï','ô','û','ù','ü','œ','æ','«','»','’'];
+let up=false; function drawKeys(){$('keys').innerHTML=K.map(k=>'<button type="button" class="key">'+(up?k.toUpperCase():k)+'</button>').join('')+'<button type="button" class="key wide" id="shift">'+(up?'abc':'ABC')+'</button>';
+ document.querySelectorAll('.key').forEach(b=>b.addEventListener('mousedown',e=>{e.preventDefault(); if(b.id==='shift'){up=!up;drawKeys();return}
+  let ch=b.textContent; if(ch==='«')ch='« '; if(ch==='»')ch=' »';
+  const s=ta.selectionStart,en=ta.selectionEnd; ta.value=ta.value.slice(0,s)+ch+ta.value.slice(en); ta.selectionStart=ta.selectionEnd=s+ch.length; ta.focus(); ta.dispatchEvent(new Event('input'))}))}
+drawKeys();
+// sample task
+$('sample').addEventListener('click',()=>{const k=$('task').value[0]; const l=SAMPLES[k]; $('prompt').value=l[Math.floor(Math.random()*l.length)]; ST('mr_prompt',$('prompt').value)});
+// timer
+let left=0,iv=null; const SUG={'1':900,'2':1200,'3':1500};
+function total(){const m=$('tmode').value; return m==='auto'?SUG[$('task').value[0]]:+m}
+function show(){const c=$('clock'); if(!total()){c.textContent='--:--';return} const m=Math.floor(left/60),s=left%60; c.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+ c.style.color=left===0?'var(--bad)':left<=300?'var(--warn)':''; if(left===0)c.textContent='Time is up';}
+function resetT(){clearInterval(iv);iv=null;left=total();$('tstart').textContent='Start';show()}
+$('tstart').addEventListener('click',()=>{if(!total())return; if(iv){clearInterval(iv);iv=null;$('tstart').textContent='Resume';return}
+ if(left<=0)left=total(); $('tstart').textContent='Pause'; iv=setInterval(()=>{left=Math.max(0,left-1);show(); if(!left){clearInterval(iv);iv=null;$('tstart').textContent='Start'}},1000)});
+$('treset').addEventListener('click',resetT); $('tmode').addEventListener('change',resetT); resetT();
+
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+{const cv=ST('mr_code'); if(cv) $('code').value=cv;}
+$('aigo').addEventListener('click',async()=>{const o=$('aiout'); o.classList.remove('hidden'); const code=$('code').value.trim(); ST('mr_code',code);
+ if(!code){o.innerHTML='<p>Enter your access code first.</p>';return}
+ $('aigo').disabled=true; o.innerHTML='<p>Marking your text… this takes about 20 seconds.</p>';
+ try{const r=await fetch('/api/mark',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,task:$('task').value,prompt:$('prompt').value,text:ta.value})});
+  const d=await r.json().catch(()=>({error:'AI marking is not available yet. Please try again later.'}));
+  if(!r.ok||d.error){o.innerHTML='<p>'+esc(d.error||'AI marking is not available yet.')+'</p>';return}
+  const sc=d.scores||{}; const col=d.total>=16?'var(--ok)':d.total>=12?'var(--warn)':'var(--bad)';
+  o.innerHTML='<p class="count" style="color:'+col+'">'+esc(d.total)+'/20</p><p class="status">Estimated level: '+esc(d.band)+' (NCLC '+esc(d.nclc)+') · '+esc(d.word_count)+' words</p><p>'+esc(d.summary)+'</p>'
+  +'<table class="sc"><tr><td>Task</td><td>'+esc(sc.task)+'/5</td></tr><tr><td>Organisation</td><td>'+esc(sc.organisation)+'/5</td></tr><tr><td>Vocabulary</td><td>'+esc(sc.vocabulary)+'/5</td></tr><tr><td>Grammar and spelling</td><td>'+esc(sc.grammar)+'/5</td></tr></table>'
+  +(d.strengths&&d.strengths.length?'<h3>What works</h3><ul>'+d.strengths.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')
+  +(d.corrections&&d.corrections.length?'<h3>Corrections</h3><ul>'+d.corrections.map(c=>'<li><s>'+esc(c.original)+'</s> → <b>'+esc(c.corrected)+'</b><br><span class="note">'+esc(c.why)+'</span></li>').join('')+'</ul>':'')
+  +(d.priorities?'<h3>Your top priorities</h3><ol>'+d.priorities.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'')
+  +(d.improved_version?'<h3>Improved version</h3><div class="frame" style="white-space:pre-wrap">'+esc(d.improved_version)+'</div>':'')
+  +'<p class="note">An estimate to guide your practice, not an official TCF result.</p>';
+ }catch(e){o.innerHTML='<p>AI marking is not available right now. Please try again later.</p>'} finally{$('aigo').disabled=false}});
+}</script><footer><div class="wrap"><p><b>Maple Route</b> is a brand of Momelon Ltd. TCF is a registered trademark of France Éducation international. Maple Route is not affiliated with France Éducation international. All practice material is original.</p><p><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="mailto:hello@themapleroute.com">hello@themapleroute.com</a></p><p>© 2026 Maple Route</p></div></footer></body></html>
