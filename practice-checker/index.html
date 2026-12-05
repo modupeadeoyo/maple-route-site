@@ -113,7 +113,7 @@ function topLinks(){const l=[];if(TOPUP['50'])l.push('<a href="'+TOPUP['50']+'">
 async function refresh(){if(!tok()){vis('ai-in',true);vis('ai-ok',false);return}
  try{const r=await fetch('/api/me',{headers:{authorization:'Bearer '+tok()}});const d=await r.json();
   if(!r.ok){ST('mr_tok','');vis('ai-in',true);vis('ai-ok',false);return}
-  $('aiwho').textContent='Signed in as '+d.email;$('aileft').textContent=d.credits+(d.credits===1?' AI marking left':' AI markings left');$('aitop').innerHTML=topLinks();vis('ai-in',false);vis('ai-ok',true)}
+  $('aiwho').textContent='Signed in as '+d.email;$('aileft').textContent=d.credits+(d.credits===1?' AI marking left':' AI markings left')+(d.paid?' ('+d.free+' included, '+d.paid+' bought)':'');$('aitop').innerHTML=topLinks();vis('ai-in',false);vis('ai-ok',true)}
  catch(e){vis('ai-in',true);vis('ai-ok',false)}}
 $('aisend').addEventListener('click',async()=>{const e=$('aiemail').value.trim();if(!e){$('aimsg').textContent='Enter your email first.';return}
  $('aisend').disabled=true;$('aimsg').textContent='Sending…';

@@ -1,6 +1,7 @@
 // AI marking for Maple Route buyers. Buyers sign in by email (see login.mjs / verify.mjs) and spend credits.
 // Env: ANTHROPIC_API_KEY, SESSION_SECRET. Optional: MODEL (default claude-sonnet-5-5),
-// DAILY_CAP (all users, default 300), PER_BUYER_DAY (default 20).
+// DAILY_CAP (free markings across all users, default 300), PER_BUYER_DAY (free markings per buyer, default 20).
+// Paid markings have no daily or site-wide cap.
 import { getStore } from "@netlify/blobs";
 import { bearer, readToken, getBuyer, saveBuyer, sha } from "../lib/core.mjs";
 
@@ -34,8 +35,13 @@ export default async (req, context) => {
   const get = async k => Number(await store.get(k)) || 0;
   const mk = `buyer:${day}:${sha(email).slice(0, 24)}`;
   const [all, mine] = [await get(`all:${day}`), await get(mk)];
-  if (all >= Number(process.env.DAILY_CAP || 300)) return json(429, { error: "AI marking is very busy today. Please try again tomorrow." });
-  if (mine >= Number(process.env.PER_BUYER_DAY || 20)) return json(429, { error: "You've reached today's limit of AI markings. It resets tomorrow." });
+  // Use included (free) markings first, within the daily caps; otherwise fall back to paid markings with no cap.
+  const freeOk = buyer.free > 0 && all < Number(process.env.DAILY_CAP || 300) && mine < Number(process.env.PER_BUYER_DAY || 20);
+  const useFree = freeOk;
+  if (!useFree && !(buyer.paid > 0)) {
+    if (buyer.free > 0) return json(429, { error: "You've used today's included AI markings. They refresh tomorrow, or top up to keep going now with no daily limit.", topup: true });
+    return json(402, { error: "You have no AI markings left. Top up to keep going.", topup: true });
+  }
 
   const [mn, mx] = LIMITS[task];
   const user = `Task ${task} (limit ${mn} to ${mx} words).\n\nTHE EXAM TASK:\n${prompt || "(not provided: judge the text on its own)"}\n\nTHE CANDIDATE'S TEXT:\n${text}`;
@@ -54,10 +60,11 @@ export default async (req, context) => {
   result.total = total;
   result.nclc = total>=16?"10":total>=14?"9":total>=12?"8":total>=10?"7":total>=7?"6":total>=6?"5":total>=4?"4":"below 4";
   result.band = total>=18?"C2":total>=14?"C1":total>=10?"B2":total>=6?"B1":total>=2?"A2":"A1";
-  await store.set(`all:${day}`, String(all + 1)); await store.set(mk, String(mine + 1));
   const fresh = (await getBuyer(email)) || buyer;
-  fresh.credits = Math.max(0, (fresh.credits || 0) - 1); await saveBuyer(email, fresh);
-  result.credits_left = fresh.credits;
+  if (useFree) { await store.set(`all:${day}`, String(all + 1)); await store.set(mk, String(mine + 1)); fresh.free = Math.max(0, fresh.free - 1); }
+  else fresh.paid = Math.max(0, fresh.paid - 1);
+  const save = { ...fresh }; delete save.credits; await saveBuyer(email, save);
+  result.credits_left = fresh.free + fresh.paid;
   return json(200, result);
 };
 

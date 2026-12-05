@@ -18,7 +18,11 @@ export const YEAR = 365 * 24 * 3600 * 1000;
 export async function getBuyer(email) {
   const b = await buyers().get(key(email), { type: "json" });
   if (!b) return null;
-  if (b.expires && Date.now() > b.expires) b.credits = 0;
+  // Two balances: "free" (included with a kit, capped per day, expires) and "paid" (bought, no caps, no expiry).
+  if (b.free === undefined) { b.free = b.credits || 0; b.paid = b.paid || 0; b.freeExpires = b.expires; }
+  if (b.freeExpires && Date.now() > b.freeExpires) b.free = 0;
+  b.paid = b.paid || 0;
+  b.credits = b.free + b.paid;
   return b;
 }
 export const saveBuyer = (email, b) => buyers().setJSON(key(email), b);
