@@ -74,7 +74,7 @@ export const MIN_MARKINGS = () => Number(process.env.MIN_MARKINGS || 20);
 
 export async function paystack(path, opts = {}) {
   const r = await fetch("https://api.paystack.co" + path, {
-    ...opts, headers: { authorization: "Bearer " + process.env.PAYSTACK_SECRET_KEY, "content-type": "application/json", ...(opts.headers || {}) }
+    ...opts, headers: { authorization: "Bearer " + String(process.env.PAYSTACK_SECRET_KEY || "").trim(), "content-type": "application/json", ...(opts.headers || {}) }
   });
   return r.json();
 }

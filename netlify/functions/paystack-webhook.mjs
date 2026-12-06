@@ -6,7 +6,7 @@ export default async req => {
   if (req.method !== "POST") return new Response("ok");
   const raw = await req.text();
   const sig = req.headers.get("x-paystack-signature") || "";
-  const good = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY || "").update(raw).digest("hex");
+  const good = crypto.createHmac("sha512", String(process.env.PAYSTACK_SECRET_KEY || "").trim()).update(raw).digest("hex");
   if (!process.env.PAYSTACK_SECRET_KEY || sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return new Response("bad signature", { status: 401 });
   let ev; try { ev = JSON.parse(raw); } catch { return new Response("bad body", { status: 400 }); }
   if (ev.event === "charge.success" && ev.data && ev.data.reference) {
