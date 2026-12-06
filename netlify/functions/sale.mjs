@@ -3,9 +3,11 @@
 // {"marking pack 150":150,"marking pack 50":50,"kit":50}. Keys are matched against the product name
 // (case-insensitive, first match wins, so list the most specific keys first).
 import { json, normEmail, validEmail, getBuyer, saveBuyer, misc, sha, YEAR } from "../lib/core.mjs";
+import { includedMarkings } from "../lib/kits.mjs";
 
 // Kits add free (complimentary) markings; marking packs add paid markings.
-const DEFAULT_MAP = { "150 ai markings": ["paid", 150], "50 ai markings": ["paid", 50], "bundle": ["free", 50], "writing kit": ["free", 50], "speaking kit": ["free", 50] };
+const KIT = () => ["free", includedMarkings()];
+const DEFAULT_MAP = { "150 ai markings": ["paid", 150], "50 ai markings": ["paid", 50], "bundle": "KIT", "writing kit": "KIT", "speaking kit": "KIT" };
 
 export default async req => {
   if (req.method !== "POST") return json(405, { error: "Use POST." });
@@ -22,7 +24,7 @@ export default async req => {
   else {
     const hit = Object.keys(map).find(k => product.includes(k.toLowerCase()));
     if (!hit) return json(200, { ok: true, credited: 0, note: "Product does not carry AI markings." });
-    [kind, add] = Array.isArray(map[hit]) ? map[hit] : ["free", Number(map[hit]) || 0];
+    [kind, add] = map[hit] === "KIT" ? KIT() : Array.isArray(map[hit]) ? map[hit] : ["free", Number(map[hit]) || 0];
   }
 
   // Idempotency: the same order is only credited once, even if Zapier retries.

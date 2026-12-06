@@ -97,7 +97,7 @@ export async function settle(reference, origin = "https://themapleroute.com") {
 }
 
 async function settleKit(d, md, email, origin) {
-  const { PRODUCTS, downloadsFor } = await import("./kits.mjs");
+  const { PRODUCTS, downloadsFor, includedMarkings } = await import("./kits.mjs");
   const p = PRODUCTS[md.product];
   if (!p) return { ok: false, error: "Unknown kit." };
   if (d.currency !== "NGN" || Number(d.amount) < p.ngn * 100) return { ok: false, error: "The amount paid doesn't match. Please contact hello@themapleroute.com." };
@@ -107,22 +107,23 @@ async function settleKit(d, md, email, origin) {
   if (!(await m.get(k))) {
     first = true;
     const cur = (await getBuyer(email)) || { free: 0, paid: 0, purchases: [] };
-    cur.free = (cur.free || 0) + p.markings; cur.freeExpires = Date.now() + YEAR;
+    cur.free = (cur.free || 0) + includedMarkings(); cur.freeExpires = Date.now() + YEAR;
     const save = { ...cur }; delete save.credits; delete save.expires;
-    save.purchases = [...(cur.purchases || []), { product: p.name, kind: "free", add: p.markings, ref: "paystack:" + d.reference, at: new Date().toISOString() }].slice(-50);
+    save.purchases = [...(cur.purchases || []), { product: p.name, kind: "free", add: includedMarkings(), ref: "paystack:" + d.reference, at: new Date().toISOString() }].slice(-50);
     await saveBuyer(email, save);
     await m.set(k, "1");
     try { await sendKitEmail(email, p, downloads); } catch (e) { console.error("kit email failed", e && e.message); }
   }
-  return { ok: true, kind: "kit", email, product: p.name, markings: p.markings, downloads, token: signToken(email), first };
+  return { ok: true, kind: "kit", email, product: p.name, markings: includedMarkings(), downloads, token: signToken(email), first };
 }
 
 async function sendKitEmail(email, p, downloads) {
   const { sendMail, shell } = await import("./mail.mjs");
+  const { includedMarkings } = await import("./kits.mjs");
   const M = "#7A1F1F", INK = "#1D1B1A";
   const btns = downloads.map(x => `<tr><td style="padding:6px 32px"><a href="${x.url}" style="display:block;text-align:center;background:${M};color:#fff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;text-decoration:none;border-radius:6px;padding:13px 0">Download the ${x.title}</a></td></tr>`).join("");
   const html = shell(`<tr><td style="padding:8px 32px 6px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:${INK}">Thank you for buying the ${p.name}. Your download is ready:</td></tr>${btns}
-<tr><td style="padding:14px 32px 24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:22px;color:${INK}">Your kit also includes <b>${p.markings} AI markings</b>. On the practice studio page, choose <b>Email me a code</b> and sign in with this email address.<br><br>The download links work for 30 days. Save the PDFs somewhere safe. If a link expires, reply to this email and we'll send a new one.</td></tr>`);
-  const text = `Thank you for buying the ${p.name}.\n\n` + downloads.map(x => `${x.title}: ${x.url}`).join("\n") + `\n\nYour kit includes ${p.markings} AI markings. Sign in at https://themapleroute.com/practice-checker/ with this email.\n\nLinks work for 30 days.\n\nMaple Route`;
+<tr><td style="padding:14px 32px 24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:22px;color:${INK}">Your kit also includes <b>${includedMarkings()} AI markings</b>. On the practice studio page, choose <b>Email me a code</b> and sign in with this email address.<br><br>The download links work for 30 days. Save the PDFs somewhere safe. If a link expires, reply to this email and we'll send a new one.</td></tr>`);
+  const text = `Thank you for buying the ${p.name}.\n\n` + downloads.map(x => `${x.title}: ${x.url}`).join("\n") + `\n\nYour kit includes ${includedMarkings()} AI markings. Sign in at https://themapleroute.com/practice-checker/ with this email.\n\nLinks work for 30 days.\n\nMaple Route`;
   await sendMail({ to: email, subject: "Your Maple Route download is ready", text, html });
 }

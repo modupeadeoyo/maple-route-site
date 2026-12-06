@@ -39,3 +39,7 @@ export function readKit(file) {
 }
 export const downloadsFor = (product, email, origin) =>
   PRODUCTS[product].files.map(f => ({ title: FILES[f].title, url: `${origin}/api/download?t=${downloadToken(f, email)}` }));
+
+// Launch bonus: kits bought before 21 Dec 2026 (Lagos time) include 100 AI markings instead of 50.
+export const BONUS_END = Date.parse("2026-12-21T00:00:00+01:00");
+export function includedMarkings(now = Date.now()) { return now < BONUS_END ? 100 : 50; }
