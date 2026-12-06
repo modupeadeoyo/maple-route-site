@@ -4,9 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 export const PRODUCTS = {
-  writing: { name: "TCF Canada Writing Kit", ngn: 19900, files: ["writing"], markings: 50 },
-  speaking: { name: "TCF Canada Speaking Kit", ngn: 19900, files: ["speaking"], markings: 50 },
-  bundle: { name: "TCF Canada Writing + Speaking Kits", ngn: 35000, files: ["writing", "speaking"], markings: 50 }
+  writing: { name: "TCF Canada Writing Kit", ngn: 29900, files: ["writing"], markings: 50 },
+  speaking: { name: "TCF Canada Speaking Kit", ngn: 29900, files: ["speaking"], markings: 50 },
+  bundle: { name: "TCF Canada Writing + Speaking Kits", ngn: 49900, files: ["writing", "speaking"], markings: 50 }
 };
 export const FILES = {
   writing: { title: "Writing Kit (PDF)", filename: "Maple_Route_TCF_Canada_Writing_Kit.pdf" },
