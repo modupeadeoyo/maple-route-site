@@ -6,6 +6,8 @@ export default async (req, context) => {
   let b; try { b = await req.json(); } catch { return json(400, { error: "Bad request." }); }
   const product = String(b.product || ""); const email = normEmail(b.email);
   if (!PRODUCTS[product]) return json(400, { error: "Unknown kit." });
+  const cc = context.geo && context.geo.country && context.geo.country.code;
+  if (cc && cc !== "NG") return json(403, { error: "Please use the card checkout for your country.", selar: true });
   if (!validEmail(email)) return json(400, { error: "Please enter a valid email address. Your download link goes there." });
   if (await bump(`kit_ip:${today()}:${context.ip || "x"}`) > 30) return json(429, { error: "Too many attempts today. Please try again tomorrow." });
   if (!process.env.PAYSTACK_SECRET_KEY) return json(503, { error: "Payments aren't available yet." });
