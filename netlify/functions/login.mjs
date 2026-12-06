@@ -16,7 +16,7 @@ export default async (req, context) => {
   if (await bump(`lg_em:${today()}:${sha(email)}`) > 5) return json(429, { error: "We've already sent several codes today. Please check your inbox and spam folder." });
 
   const buyer = await getBuyer(email);
-  const same = { ok: true, message: "If this email bought a Maple Route kit, a 6-digit code is on its way. It's valid for 15 minutes. Just bought on Selar? Your 50 AI markings are activated within 12 hours, so if no code arrives, try again later." };
+  const same = { ok: true, message: "If this email bought a Maple Route kit, a 6-digit code is on its way. It's valid for 15 minutes. Just bought on Selar? Your AI markings are activated within 12 hours, so if no code arrives, try again later." };
   if (!buyer) return json(200, same);
 
   const code = String(crypto.randomInt(0, 1e6)).padStart(6, "0");
