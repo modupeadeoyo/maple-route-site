@@ -20,8 +20,7 @@ export default async (req, context) => {
   });
   if (!r || !r.status) {
     console.error("paystack init failed:", r && r.message);
-    const dbg = context && context.deploy && context.deploy.context !== "production" ? { detail: r && r.message, keyPrefix: String(process.env.PAYSTACK_SECRET_KEY || "").slice(0, 8) } : {};
-    return json(502, { error: "We couldn't start the payment. Please try again.", ...dbg });
+    return json(502, { error: "We couldn't start the payment. Please try again." });
   }
   return json(200, { ok: true, url: r.data.authorization_url, reference: r.data.reference });
 };
