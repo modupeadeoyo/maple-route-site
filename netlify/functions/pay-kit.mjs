@@ -16,7 +16,7 @@ export default async (req, context) => {
     email, amount: p.ngn * 100, currency: "NGN", callback_url: origin + "/order/?paid=1",
     metadata: { kind: "kit", product, mr_email: email, custom_fields: [{ display_name: "Product", variable_name: "product", value: p.name }] }
   }) });
-  if (!r || !r.status) { console.error("kit init failed:", r && r.message); return json(502, { error: "We couldn't start the payment. Please try again." }); }
+  if (!r || !r.status) { console.error("kit init failed:", r && r.message); return json(502, { error: "We couldn't start the payment. Please try again.", reason: (r && r.message) || "" }); }
   return json(200, { ok: true, url: r.data.authorization_url });
 };
 export const config = { path: "/api/pay/kit" };
