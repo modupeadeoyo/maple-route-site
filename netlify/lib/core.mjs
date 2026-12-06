@@ -79,17 +79,50 @@ export async function paystack(path, opts = {}) {
   return r.json();
 }
 
-// Check a Paystack transaction and credit it if it is a genuine, fully paid marking purchase.
-export async function settle(reference) {
+// Check a Paystack transaction and fulfil it: kits (download + included markings) or bought markings.
+export async function settle(reference, origin = "https://themapleroute.com") {
   const v = await paystack("/transaction/verify/" + encodeURIComponent(reference));
   const d = v && v.data;
   if (!v || !v.status || !d) return { ok: false, error: "We couldn't confirm this payment yet." };
   if (d.status !== "success") return { ok: false, error: "This payment wasn't completed." };
   const md = d.metadata || {};
-  const markings = Math.floor(Number(md.markings));
   const email = normEmail(md.mr_email || (d.customer && d.customer.email));
-  if (!(markings > 0) || !validEmail(email)) return { ok: false, error: "This payment isn't linked to AI markings." };
+  if (!validEmail(email)) return { ok: false, error: "This payment has no email attached. Please contact hello@themapleroute.com." };
+  if (md.kind === "kit") return settleKit(d, md, email, origin);
+  const markings = Math.floor(Number(md.markings));
+  if (!(markings > 0)) return { ok: false, error: "This payment isn't linked to AI markings." };
   if (d.currency !== "NGN" || Number(d.amount) < markings * PRICE_NGN() * 100) return { ok: false, error: "The amount paid doesn't match. Please contact hello@themapleroute.com." };
   const res = await creditPaid(email, markings, "paystack:" + d.reference, `${markings} AI markings (Paystack)`);
   return { ok: true, email, markings, already: res === null, balance: res };
+}
+
+async function settleKit(d, md, email, origin) {
+  const { PRODUCTS, downloadsFor } = await import("./kits.mjs");
+  const p = PRODUCTS[md.product];
+  if (!p) return { ok: false, error: "Unknown kit." };
+  if (d.currency !== "NGN" || Number(d.amount) < p.ngn * 100) return { ok: false, error: "The amount paid doesn't match. Please contact hello@themapleroute.com." };
+  const downloads = downloadsFor(md.product, email, origin);
+  const m = misc(); const k = "kit_" + sha("paystack:" + d.reference);
+  let first = false;
+  if (!(await m.get(k))) {
+    first = true;
+    const cur = (await getBuyer(email)) || { free: 0, paid: 0, purchases: [] };
+    cur.free = (cur.free || 0) + p.markings; cur.freeExpires = Date.now() + YEAR;
+    const save = { ...cur }; delete save.credits; delete save.expires;
+    save.purchases = [...(cur.purchases || []), { product: p.name, kind: "free", add: p.markings, ref: "paystack:" + d.reference, at: new Date().toISOString() }].slice(-50);
+    await saveBuyer(email, save);
+    await m.set(k, "1");
+    try { await sendKitEmail(email, p, downloads); } catch (e) { console.error("kit email failed", e && e.message); }
+  }
+  return { ok: true, kind: "kit", email, product: p.name, markings: p.markings, downloads, token: signToken(email), first };
+}
+
+async function sendKitEmail(email, p, downloads) {
+  const { sendMail, shell } = await import("./mail.mjs");
+  const M = "#7A1F1F", INK = "#1D1B1A";
+  const btns = downloads.map(x => `<tr><td style="padding:6px 32px"><a href="${x.url}" style="display:block;text-align:center;background:${M};color:#fff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;text-decoration:none;border-radius:6px;padding:13px 0">Download the ${x.title}</a></td></tr>`).join("");
+  const html = shell(`<tr><td style="padding:8px 32px 6px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:${INK}">Thank you for buying the ${p.name}. Your download is ready:</td></tr>${btns}
+<tr><td style="padding:14px 32px 24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:22px;color:${INK}">Your kit also includes <b>${p.markings} AI markings</b>. On the practice studio page, choose <b>Email me a code</b> and sign in with this email address.<br><br>The download links work for 30 days. Save the PDFs somewhere safe. If a link expires, reply to this email and we'll send a new one.</td></tr>`);
+  const text = `Thank you for buying the ${p.name}.\n\n` + downloads.map(x => `${x.title}: ${x.url}`).join("\n") + `\n\nYour kit includes ${p.markings} AI markings. Sign in at https://themapleroute.com/practice-checker/ with this email.\n\nLinks work for 30 days.\n\nMaple Route`;
+  await sendMail({ to: email, subject: "Your Maple Route download is ready", text, html });
 }
