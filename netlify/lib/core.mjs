@@ -55,3 +55,41 @@ export async function bump(k) {
   const s = misc(); const n = (Number(await s.get(k)) || 0) + 1; await s.set(k, String(n)); return n;
 }
 export const today = () => new Date().toISOString().slice(0, 10);
+
+// Add bought (paid) markings once per payment reference. Returns the new balance or null if already done.
+export async function creditPaid(email, markings, ref, note) {
+  const m = misc(); const k = "pay_" + sha(ref);
+  if (await m.get(k)) return null;
+  const cur = (await getBuyer(email)) || { free: 0, paid: 0, purchases: [] };
+  cur.paid = (cur.paid || 0) + markings;
+  const save = { ...cur }; delete save.credits;
+  save.purchases = [...(cur.purchases || []), { product: note || "AI markings", kind: "paid", add: markings, ref, at: new Date().toISOString() }].slice(-50);
+  await saveBuyer(email, save);
+  await m.set(k, "1");
+  return { free: cur.free || 0, paid: cur.paid };
+}
+
+export const PRICE_NGN = () => Number(process.env.MARKING_PRICE_NGN || 150);
+export const MIN_MARKINGS = () => Number(process.env.MIN_MARKINGS || 20);
+
+export async function paystack(path, opts = {}) {
+  const r = await fetch("https://api.paystack.co" + path, {
+    ...opts, headers: { authorization: "Bearer " + process.env.PAYSTACK_SECRET_KEY, "content-type": "application/json", ...(opts.headers || {}) }
+  });
+  return r.json();
+}
+
+// Check a Paystack transaction and credit it if it is a genuine, fully paid marking purchase.
+export async function settle(reference) {
+  const v = await paystack("/transaction/verify/" + encodeURIComponent(reference));
+  const d = v && v.data;
+  if (!v || !v.status || !d) return { ok: false, error: "We couldn't confirm this payment yet." };
+  if (d.status !== "success") return { ok: false, error: "This payment wasn't completed." };
+  const md = d.metadata || {};
+  const markings = Math.floor(Number(md.markings));
+  const email = normEmail(md.mr_email || (d.customer && d.customer.email));
+  if (!(markings > 0) || !validEmail(email)) return { ok: false, error: "This payment isn't linked to AI markings." };
+  if (d.currency !== "NGN" || Number(d.amount) < markings * PRICE_NGN() * 100) return { ok: false, error: "The amount paid doesn't match. Please contact hello@themapleroute.com." };
+  const res = await creditPaid(email, markings, "paystack:" + d.reference, `${markings} AI markings (Paystack)`);
+  return { ok: true, email, markings, already: res === null, balance: res };
+}

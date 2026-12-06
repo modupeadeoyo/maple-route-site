@@ -21,7 +21,9 @@
 <div id="ai-in" class="hidden"><form class="inline" onsubmit="return false"><input type="email" id="aiemail" placeholder="Email you bought with" autocomplete="email"><button class="btn small" id="aisend" type="button">Email me a code</button></form>
 <form class="inline hidden" id="aicodeform" onsubmit="return false"><input type="text" id="aicode" placeholder="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><button class="btn alt small" id="aiverify" type="button">Sign in</button></form><p class="note" id="aimsg"></p></div>
 <div id="ai-ok" class="hidden"><p class="note"><span id="aiwho"></span> · <b id="aileft"></b> · <a href="#" id="aiout1">Sign out</a></p>
-<p><button class="btn alt" id="aigo" type="button">Mark my text with AI (uses 1 marking)</button></p><p class="note" id="aitop"></p></div>
+<p><button class="btn alt" id="aigo" type="button">Mark my text with AI (uses 1 marking)</button></p><p class="note" id="aitop"></p>
+<div id="buybox" style="margin-top:14px;padding:14px 16px;border:1px solid #EEE4DF;border-radius:8px"><b>Buy more AI markings</b><p class="note" style="margin:4px 0 10px">Bought markings have no daily limit and never expire. About US$0.10 each, minimum 20. Pay by card or bank transfer.</p>
+<form class="inline" onsubmit="return false"><input type="number" id="buyn" min="20" max="2000" step="1" value="50" style="max-width:110px"><button class="btn small" id="buygo" type="button">Buy markings</button></form><p class="note" id="buymsg"></p></div></div>
 <p class="note">An estimate to guide your practice, not an official TCF result.</p><div id="aiout" class="hidden"></div></div>
 <div class="card" style="margin-top:24px"><h3>Don't have the frames yet?</h3><p>The score is built around the Maple Route frames. You can practise any text here, but the frame score only counts the Writing Kit frames.</p><a href="/#kit">See the kits</a></div></div></section>
 <script>{
@@ -109,7 +111,7 @@ $('treset').addEventListener('click',resetT); $('tmode').addEventListener('chang
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const TOPUP={'50':'','150':''};
 const tok=()=>ST('mr_tok')||''; const vis=(id,on)=>$(id).classList.toggle('hidden',!on);
-function topLinks(){const l=[];if(TOPUP['50'])l.push('<a href="'+TOPUP['50']+'">50 markings for $5</a>');if(TOPUP['150'])l.push('<a href="'+TOPUP['150']+'">150 for $12</a>');return l.length?'Need more? '+l.join(' · '):''}
+function topLinks(){return '<a href="#buybox">Buy more markings</a>'}
 async function refresh(){if(!tok()){vis('ai-in',true);vis('ai-ok',false);return}
  try{const r=await fetch('/api/me',{headers:{authorization:'Bearer '+tok()}});const d=await r.json();
   if(!r.ok){ST('mr_tok','');vis('ai-in',true);vis('ai-ok',false);return}
@@ -123,6 +125,15 @@ $('aiverify').addEventListener('click',async()=>{
  try{const r=await fetch('/api/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('aiemail').value.trim(),code:$('aicode').value.trim()})});const d=await r.json();
   if(!r.ok){$('aimsg').textContent=d.error||'That code did not work.';return}
   ST('mr_tok',d.token);$('aimsg').textContent='';refresh()}catch(x){$('aimsg').textContent='Something went wrong. Please try again.'}});
+$('buygo').addEventListener('click',async()=>{const n=parseInt($('buyn').value,10);if(!(n>=20)){$('buymsg').textContent='The minimum is 20 markings.';return}
+ $('buygo').disabled=true;$('buymsg').textContent='Opening secure checkout…';
+ try{const r=await fetch('/api/pay/init',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok()},body:JSON.stringify({markings:n})});const d=await r.json();
+  if(r.ok&&d.url){location.href=d.url;return}$('buymsg').textContent=d.error||'Payment could not start.'}catch(x){$('buymsg').textContent='Something went wrong. Please try again.'}finally{$('buygo').disabled=false}});
+(async()=>{const q=new URLSearchParams(location.search);const ref=q.get('reference')||q.get('trxref');if(!q.get('paid')||!ref)return;
+ const box=document.getElementById('aimsg');const show=t=>{const el=$('buymsg');if(el)el.textContent=t;if(box)box.textContent=t};show('Confirming your payment…');
+ try{const r=await fetch('/api/pay/verify?reference='+encodeURIComponent(ref));const d=await r.json();
+  show(r.ok?(d.markings+' AI markings added. Thank you!'):(d.error||'We could not confirm the payment yet.'));refresh();
+  history.replaceState(null,'',location.pathname);document.getElementById('buybox').scrollIntoView({block:'center'})}catch(x){show('We could not confirm the payment yet. Refresh in a minute.')}})();
 $('aiout1').addEventListener('click',e=>{e.preventDefault();ST('mr_tok','');refresh()});
 refresh();
 $('aigo').addEventListener('click',async()=>{const o=$('aiout'); o.classList.remove('hidden');
